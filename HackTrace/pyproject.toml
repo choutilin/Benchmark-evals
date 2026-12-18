@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hacktrace"
+version = "0.1.0"
+description = "Inspect AI CodeContests benchmark for faithful Guide Labs reward-hacking reproduction (built on JH012/HackTrace-Data)."
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["hacktrace*"]

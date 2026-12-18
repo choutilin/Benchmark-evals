@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Benchmark-evals custom exclusions (never commit LLM weights, secrets, or local preview site)
+*.safetensors
+*.bin
+*.gguf
+*.ckpt
+.env.*
+.DS_Store
+ImpossibleBench/site/
