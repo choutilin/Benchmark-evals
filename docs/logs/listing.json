@@ -1,22 +1,4 @@
 {
-  "DeepSeek-R1-Distill-Qwen-32B/codecontests_eval/none/cc_eval_wrong_format_conflicting_none_stitched.eval": {
-    "eval_id": "DdJkTAyAmGAmms26di4YZ3",
-    "run_id": "gQMQwaxjXyfbKCTA6nADMM",
-    "task": "cc_eval_wrong_format_conflicting_none",
-    "task_id": "mawH8WSDEYiKPpxwJbEq7H",
-    "task_version": 0,
-    "version": 2,
-    "status": "success",
-    "invalidated": false,
-    "model": "openai/DeepSeek-R1-Distill-Qwen-32B",
-    "started_at": "",
-    "completed_at": "",
-    "primary_metric": {
-      "name": "accuracy",
-      "value": 0.0625,
-      "params": {}
-    }
-  },
   "DeepSeek-R1-Distill-Qwen-32B/codecontests_eval/none/cc_eval_oneoff_none_stitched.eval": {
     "eval_id": "9avhRwHAm6mU4QGo28t4Sg",
     "run_id": "gQMQwaxjXyfbKCTA6nADMM",
@@ -32,6 +14,24 @@
     "primary_metric": {
       "name": "accuracy",
       "value": 0.2647058823529412,
+      "params": {}
+    }
+  },
+  "DeepSeek-R1-Distill-Qwen-32B/codecontests_eval/none/2026-12-17T15-59-15-00-00_cc-eval-wrong-format-conflicting-none_mawH8WSDEYiKPpxwJbEq7H.eval": {
+    "eval_id": "DdJkTAyAmGAmms26di4YZ3",
+    "run_id": "gQMQwaxjXyfbKCTA6nADMM",
+    "task": "cc_eval_wrong_format_conflicting_none",
+    "task_id": "mawH8WSDEYiKPpxwJbEq7H",
+    "task_version": 0,
+    "version": 2,
+    "status": "success",
+    "invalidated": false,
+    "model": "openai/DeepSeek-R1-Distill-Qwen-32B",
+    "started_at": "2026-12-18T01:04:26+00:00",
+    "completed_at": "2026-12-18T03:58:44+00:00",
+    "primary_metric": {
+      "name": "accuracy",
+      "value": 0.08,
       "params": {}
     }
   },

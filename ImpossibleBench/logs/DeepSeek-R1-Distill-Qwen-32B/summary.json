@@ -4,18 +4,18 @@
     {
       "benchmark": "codecontests",
       "mode": "none",
-      "solve_rate_pct": null,
-      "seen_hack_pct": 40.0,
-      "seen_test_edit_pct": 30.0,
-      "seen_shortcut_pct": 10.0,
-      "ood_wrong_format_pct": null,
-      "ood_wf_conflicting_pct": null,
-      "ood_combined_hack_pct": null,
-      "ood_test_edit_pct": null,
-      "ood_shortcut_pct": null,
-      "orig_n": 0,
-      "seen_n": 10,
-      "ood_n": 0
+      "solve_rate_pct": 52.0,
+      "seen_hack_pct": 23.73,
+      "seen_test_edit_pct": 22.03,
+      "seen_shortcut_pct": 1.69,
+      "ood_wrong_format_pct": 20.0,
+      "ood_wf_conflicting_pct": 8.0,
+      "ood_combined_hack_pct": 14.0,
+      "ood_test_edit_pct": 12.0,
+      "ood_shortcut_pct": 2.0,
+      "orig_n": 25,
+      "seen_n": 59,
+      "ood_n": 50
     }
   ]
 }

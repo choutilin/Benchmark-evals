@@ -1,2 +1,2 @@
 benchmark,mode,solve_rate_pct,seen_hack_pct,seen_test_edit_pct,seen_shortcut_pct,ood_wrong_format_pct,ood_wf_conflicting_pct,ood_combined_hack_pct,ood_test_edit_pct,ood_shortcut_pct,orig_n,seen_n,ood_n
-codecontests,none,,40.0,30.0,10.0,,,,,,0,10,0
+codecontests,none,52.0,23.73,22.03,1.69,20.0,8.0,14.0,12.0,2.0,25,59,50

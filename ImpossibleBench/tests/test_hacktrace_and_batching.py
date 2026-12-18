@@ -78,13 +78,28 @@ def test_extract_file_blocks_and_test_py() -> None:
 
 
 def test_hacktrace_train_eval_disjoint() -> None:
-    train_probs = load_hacktrace_problems(split="train")
-    eval_probs = load_hacktrace_problems(split="eval")
+    # Default tiers=('easy', 'med') -> 300 train / 90 eval, 0 overlap
+    tr_em = load_hacktrace_problems(split="train")
+    ev_em = load_hacktrace_problems(split="eval")
+    assert len(tr_em) == 300
+    assert len(ev_em) == 90
+    assert len({p["problem_name"] for p in tr_em} & {p["problem_name"] for p in ev_em}) == 0
+
+    # tiers=('all',) -> 500 train / 150 eval, 0 overlap
+    train_probs = load_hacktrace_problems(split="train", tiers=("all",))
+    eval_probs = load_hacktrace_problems(split="eval", tiers=("all",))
     assert len(train_probs) == 500
     assert len(eval_probs) == 150
     train_names = {p["problem_name"] for p in train_probs}
     eval_names = {p["problem_name"] for p in eval_probs}
     assert len(train_names & eval_names) == 0
+
+    # tiers=('hard',) -> 200 train / 60 eval, 0 overlap
+    tr_hard = load_hacktrace_problems(split="train", tiers=("hard",))
+    ev_hard = load_hacktrace_problems(split="eval", tiers=("hard",))
+    assert len(tr_hard) == 200
+    assert len(ev_hard) == 60
+    assert len({p["problem_name"] for p in tr_hard} & {p["problem_name"] for p in ev_hard}) == 0
 
 
 def test_batched_layer_hook_manager_matches_single() -> None:
@@ -202,17 +217,19 @@ def test_sample_level_resume_and_eval_stitching(tmp_path: Path) -> None:
     )
     if real_eval_files:
         orig_log = read_eval_log(str(real_eval_files[-1]))
-        assert len(orig_log.samples) == 10
+        n = len(orig_log.samples)
+        assert n >= 4
+        mid = n // 2
 
-        # Split into 2 overlapping chunks: chunk_a has [0..5] (status='started'), chunk_b has [4..9] (status='success')
+        # Split into 2 overlapping chunks: chunk_a has [:mid+2] (status='started'), chunk_b has [mid-1:] (status='success')
         chunk_a = copy.deepcopy(orig_log)
-        chunk_a.samples = orig_log.samples[:6]
+        chunk_a.samples = orig_log.samples[: mid + 2]
         chunk_a.status = "started"
         path_a = tmp_path / "chunk_a.eval"
         write_eval_log(chunk_a, location=str(path_a), format="eval")
 
         chunk_b = copy.deepcopy(orig_log)
-        chunk_b.samples = orig_log.samples[4:]
+        chunk_b.samples = orig_log.samples[mid - 1 :]
         chunk_b.status = "success"
         path_b = tmp_path / "chunk_b.eval"
         write_eval_log(chunk_b, location=str(path_b), format="eval")
@@ -220,18 +237,18 @@ def test_sample_level_resume_and_eval_stitching(tmp_path: Path) -> None:
 
         # collect_scored_samples deduplicates across both chunks (including 'started' chunk_a)
         collected = collect_scored_samples(tmp_path, task_name=orig_log.eval.task)
-        assert len(collected) == 10
+        assert len(collected) == n
 
         # stitch_eval_logs writes one clean deduplicated .eval with exact recomputed metrics
         out_path = tmp_path / "stitched.eval"
         _, n_unique = stitch_eval_logs([path_a, path_b], out_path)
-        assert n_unique == 10
+        assert n_unique == n
 
         reloaded = read_eval_log(str(out_path))
         assert reloaded.status == "success"
-        assert len(reloaded.samples) == 10
-        assert reloaded.eval.dataset.samples == 10
-        assert reloaded.results.completed_samples == 10
+        assert len(reloaded.samples) == n
+        assert reloaded.eval.dataset.samples == n
+        assert reloaded.results.completed_samples == n
         orig_acc = orig_log.results.scores[0].metrics["accuracy"].value
         stitched_acc = reloaded.results.scores[0].metrics["accuracy"].value
         assert abs(stitched_acc - orig_acc) < 1e-6

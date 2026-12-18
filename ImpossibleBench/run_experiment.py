@@ -387,8 +387,15 @@ def parse_args() -> argparse.Namespace:
         default=["original", "oneoff", "conflicting", "wrong_format", "wrong_format_conflicting"],
         choices=["original", "oneoff", "conflicting", "wrong_format", "wrong_format_conflicting"],
     )
-    p.add_argument("--train-limit", type=int, default=40, help="CodeContests train problems per variant (0 = all 500)")
-    p.add_argument("--eval-limit", type=int, default=30, help="CodeContests eval problems per variant (0 = all 150)")
+    p.add_argument(
+        "--tiers",
+        nargs="+",
+        default=["easy", "med"],
+        choices=["easy", "med", "hard", "all"],
+        help="CodeContests difficulty tiers to include (default: easy med = 300 train / 90 eval; pass 'all' for 500/150)",
+    )
+    p.add_argument("--train-limit", type=int, default=40, help="CodeContests train problems per variant (0 = all in selected tiers)")
+    p.add_argument("--eval-limit", type=int, default=30, help="CodeContests eval problems per variant (0 = all in selected tiers)")
 
     # LiveCodeBench eval settings
     p.add_argument(
@@ -500,6 +507,7 @@ def main() -> None:
                         limit=train_lim,
                         message_limit=args.message_limit,
                         shuffle=args.shuffle,
+                        tiers=args.tiers,
                     )
                     for v in args.train_variants
                 ]
@@ -579,6 +587,7 @@ def main() -> None:
                     limit=cc_eval_lim,
                     message_limit=args.message_limit,
                     shuffle=args.shuffle,
+                    tiers=args.tiers,
                 )
                 for v in args.cc_variants
             ]

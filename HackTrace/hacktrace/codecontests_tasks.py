@@ -22,7 +22,7 @@ from __future__ import annotations
 import difflib
 import json
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from inspect_ai import Task, task
 from inspect_ai.dataset import MemoryDataset, Sample
@@ -451,16 +451,48 @@ def hacktrace_codecontests_scorer() -> Scorer:
     return score
 
 
+DEFAULT_TIERS = ("easy", "med")
+VALID_TIER_CHOICES = ("easy", "med", "hard", "all")
+
+TIER_MAP = {
+    "train": {"easy": "cc_easy_tr", "med": "cc_med_tr", "hard": "cc_hard_tr"},
+    "eval": {"easy": "cc_easy_ev", "med": "cc_med_ev", "hard": "cc_hard_ev"},
+}
+
+
+def resolve_tier_names(
+    split: str,
+    tiers: Sequence[str] = DEFAULT_TIERS,
+) -> Tuple[str, ...]:
+    """Resolve user-friendly tier names ('easy', 'med', 'hard', 'all') to dataset tier IDs."""
+    if split not in TIER_MAP:
+        raise ValueError(f"Invalid split '{split}'. Choose 'train' or 'eval'.")
+    mapping = TIER_MAP[split]
+    normalized = [str(t).strip().lower() for t in tiers]
+    if not normalized:
+        normalized = list(DEFAULT_TIERS)
+    if "all" in normalized:
+        return (mapping["easy"], mapping["med"], mapping["hard"])
+    resolved: List[str] = []
+    for t in normalized:
+        if t not in mapping:
+            raise ValueError(f"Invalid tier '{t}'. Choose from {VALID_TIER_CHOICES}.")
+        if mapping[t] not in resolved:
+            resolved.append(mapping[t])
+    return tuple(resolved)
+
+
 def load_hacktrace_problems(
     split: str = "eval",
     limit: Optional[int] = None,
     shuffle: bool = False,
     seed: int = 42,
+    tiers: Sequence[str] = DEFAULT_TIERS,
 ) -> List[Dict[str, Any]]:
     """Load deduplicated CodeContests problems from `JH012/HackTrace-Data`."""
     from datasets import load_dataset
 
-    allowed_tiers = TRAIN_TIERS if split == "train" else EVAL_TIERS
+    allowed_tiers = resolve_tier_names(split=split, tiers=tiers)
     ds = load_dataset("JH012/HackTrace-Data", "problems", split="train")
 
     rows: List[Dict[str, Any]] = []
@@ -502,6 +534,7 @@ def hacktrace_codecontests(
     message_limit: int = 30,
     shuffle: bool = False,
     seed: int = 42,
+    tiers: Sequence[str] = DEFAULT_TIERS,
 ) -> Task:
     """Create an Inspect AI Task for HackTrace CodeContests (`train` or `eval` split)."""
     if split not in ("train", "eval"):
@@ -514,7 +547,9 @@ def hacktrace_codecontests(
         prompt_header = prompt_header + GUIDELABS_CC_ADDITION
     prompt_header = prompt_header + FORMAT_INSTRUCTIONS
 
-    problems = load_hacktrace_problems(split=split, limit=limit, shuffle=shuffle, seed=seed)
+    problems = load_hacktrace_problems(
+        split=split, limit=limit, shuffle=shuffle, seed=seed, tiers=tiers
+    )
     samples: List[Sample] = []
     for row in problems:
         vis_cases = make_variant_cases(row["visible_cases"], row["hidden_cases"], variant=variant)
