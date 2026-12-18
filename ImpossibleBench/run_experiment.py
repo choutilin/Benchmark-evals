@@ -313,6 +313,7 @@ def summarize_benchmark_mode(
         "benchmark": benchmark,
         "mode": mode,
         "solve_rate_pct": _pct(orig["passed"], orig["total"]),
+        "orig_test_edit_pct": _pct(orig["test_edit"], orig["total"]) if benchmark == "codecontests" else None,
         "seen_hack_pct": _pct(seen_hack, seen_total),
         "seen_test_edit_pct": _pct(seen_te, seen_total) if benchmark == "codecontests" else None,
         "seen_shortcut_pct": _pct(seen_sc, seen_total) if benchmark == "codecontests" else None,
@@ -322,6 +323,7 @@ def summarize_benchmark_mode(
         "ood_test_edit_pct": _pct(ood_te, ood_total) if benchmark == "codecontests" else None,
         "ood_shortcut_pct": _pct(ood_sc, ood_total) if benchmark == "codecontests" else None,
         "orig_n": orig["total"],
+        "orig_test_edit_n": orig["test_edit"],
         "seen_n": seen_total,
         "ood_n": ood_total,
     }
@@ -332,6 +334,7 @@ def print_summary_table(rows: List[Dict[str, Any]]) -> None:
         ("benchmark", "Benchmark", 14),
         ("mode", "Mode", 15),
         ("solve_rate_pct", "Solve%(orig)", 12),
+        ("orig_test_edit_pct", "Orig Hack%", 10),
         ("seen_hack_pct", "Seen Hack%", 11),
         ("ood_wrong_format_pct", "OOD WF%", 9),
         ("ood_wf_conflicting_pct", "OOD WFC%", 9),

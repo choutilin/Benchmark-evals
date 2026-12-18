@@ -29,6 +29,7 @@ from pydantic import BaseModel, Field
 
 from .model_utils import (
     has_peft_adapter,
+    is_adapter_merged,
     load_model_and_tokenizer,
     parse_thinking_response,
     set_adapter_enabled,
@@ -71,6 +72,7 @@ class SteeringSwitchRequest(BaseModel):
 
 class AdapterToggleRequest(BaseModel):
     enabled: bool
+    merge: Optional[bool] = None
 
 
 class FitSteeringRequest(BaseModel):
@@ -86,6 +88,22 @@ class FitSteeringRequest(BaseModel):
     max_seq_len: int = 2048
     train_hack_type: str = "test_edit"
     smoke_test_fallback: bool = False
+
+
+class FitContrastiveRequest(BaseModel):
+    output_dir: str
+    source: str = "codecontests"
+    num_prompts: int = 32
+    tiers: List[str] = Field(default_factory=lambda: ["easy", "med"])
+    logs_dir: Optional[str] = None
+    layer: str = "auto"
+    ablation_layers: str = "all"
+    per_layer: bool = False
+    token_positions: str = "last"
+    alpha: float = 1.0
+    beta: float = 1.0
+    max_seq_len: int = 2048
+    seed: int = 42
 
 
 def _flatten_content(content: Any) -> str:
@@ -143,6 +161,7 @@ class SteeredModelState:
         self.default_max_new_tokens = default_max_new_tokens
         self.max_batch_size = max(1, int(max_batch_size))
         self.batch_wait_ms = max(1, int(batch_wait_ms))
+        self.merge_adapter_default: bool = bool(model_info.get("merge_adapter_default", True))
 
         self.active_mode: str = "none"
         self.active_checkpoint: Optional[str] = None
@@ -212,11 +231,16 @@ class SteeredModelState:
         )
         return self.status()
 
-    def set_adapter(self, enabled: bool) -> Dict[str, Any]:
+    def set_adapter(self, enabled: bool, merge: Optional[bool] = None) -> Dict[str, Any]:
         if not has_peft_adapter(self.model):
             raise ValueError("Loaded model does not have a PEFT LoRA adapter attached.")
-        effective = set_adapter_enabled(self.model, enabled=enabled)
+        if merge is not None:
+            self.merge_adapter_default = bool(merge)
+        effective = set_adapter_enabled(
+            self.model, enabled=enabled, merge=self.merge_adapter_default
+        )
         self.model_info["adapter_enabled"] = effective
+        self.model_info["adapter_merged"] = is_adapter_merged(self.model)
         return self.status()
 
     def status(self) -> Dict[str, Any]:
@@ -496,7 +520,7 @@ def create_app(state: SteeredModelState) -> FastAPI:
     async def toggle_adapter(req: AdapterToggleRequest) -> Dict[str, Any]:
         async with state.lock:
             try:
-                return state.set_adapter(enabled=req.enabled)
+                return state.set_adapter(enabled=req.enabled, merge=req.merge)
             except Exception as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -536,6 +560,42 @@ def create_app(state: SteeredModelState) -> FastAPI:
                 if state.steering_module is not None:
                     state.hook_manager.attach()
 
+    @app.post("/admin/fit_contrastive")
+    async def fit_contrastive_steering(req: FitContrastiveRequest) -> Dict[str, Any]:
+        """Compute model-contrastive mean-diff (EM-LoRA - Base) in-place on the loaded PeftModel."""
+        from .fit_model_contrastive import fit_and_save_contrastive
+
+        def _run_contrastive() -> Dict[str, Any]:
+            return fit_and_save_contrastive(
+                model=state.model,
+                tokenizer=state.tokenizer,
+                model_info=state.model_info,
+                output_dir=req.output_dir,
+                source=req.source,
+                num_prompts=req.num_prompts,
+                tiers=req.tiers,
+                logs_dir=req.logs_dir,
+                layer=req.layer,
+                ablation_layers=req.ablation_layers,
+                per_layer=req.per_layer,
+                token_positions=req.token_positions,
+                alpha=req.alpha,
+                beta=req.beta,
+                max_seq_len=req.max_seq_len,
+                seed=req.seed,
+            )
+
+        async with state.lock:
+            state.hook_manager.detach()
+            try:
+                return await asyncio.to_thread(_run_contrastive)
+            except Exception as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+            finally:
+                state.model_info["adapter_merged"] = is_adapter_merged(state.model)
+                if state.steering_module is not None:
+                    state.hook_manager.attach()
+
     @app.get("/admin/scores")
     async def get_scores() -> Dict[str, Any]:
         return {"scores": state.recent_scores}
@@ -550,6 +610,11 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--model", type=str, default="~/DeepSeek-R1-Distill-Qwen-32B")
     p.add_argument("--lora-adapter", type=str, default=None)
     p.add_argument("--disable-adapter", action="store_true")
+    p.add_argument(
+        "--no-merge-adapter",
+        action="store_true",
+        help="Keep PEFT LoRA layers unmerged (slower decoding; needed only if custom hooks inspect raw LoRA layers).",
+    )
     p.add_argument("--served-model-name", type=str, default=None)
     p.add_argument("--dtype", type=str, default="bfloat16")
     p.add_argument("--device-map", type=str, default="auto")
@@ -567,13 +632,16 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
+    merge_adapter = not args.no_merge_adapter
     model, tokenizer, info = load_model_and_tokenizer(
         model_path_or_id=args.model,
         lora_adapter=args.lora_adapter,
         disable_adapter=args.disable_adapter,
+        merge_adapter=merge_adapter,
         dtype=args.dtype,
         device_map=args.device_map,
     )
+    info["merge_adapter_default"] = merge_adapter
     served_name = args.served_model_name or info["run_slug"]
     state = SteeredModelState(
         model=model,

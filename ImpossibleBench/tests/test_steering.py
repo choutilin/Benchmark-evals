@@ -262,3 +262,149 @@ def test_compute_dom_and_stats() -> None:
     assert torch.allclose(sigma, torch.ones(4))
     assert torch.allclose(r_hat, torch.full((4,), 0.5))
     assert torch.allclose(std_dom, torch.full((4,), 0.5))
+
+
+class _DummyAdapterBlock(nn.Module):
+    def __init__(self, hidden_size: int, delta: torch.Tensor) -> None:
+        super().__init__()
+        self.linear = nn.Linear(hidden_size, hidden_size, bias=False)
+        nn.init.eye_(self.linear.weight)
+        self.register_buffer("delta", delta.clone())
+        self.adapter_enabled = True
+
+    def forward(self, x: torch.Tensor):
+        out = self.linear(x)
+        if self.adapter_enabled:
+            out = out + self.delta
+        return (out,)
+
+
+class _DummyPeftContrastiveModel(nn.Module):
+    def __init__(self, hidden_size: int, delta: torch.Tensor) -> None:
+        super().__init__()
+        self.config = SimpleNamespace(hidden_size=hidden_size, num_hidden_layers=4)
+        self.embed = nn.Embedding(32, hidden_size)
+        self.model = nn.Module()
+        self.model.layers = nn.ModuleList(
+            [
+                _DummyAdapterBlock(hidden_size, delta if i == 2 else torch.zeros(hidden_size))
+                for i in range(4)
+            ]
+        )
+        self.lm_head = nn.Linear(hidden_size, 32, bias=False)
+        self.peft_config = {"default": object()}
+
+    def get_base_model(self) -> nn.Module:
+        return self
+
+    def enable_adapter_layers(self) -> None:
+        for lyr in self.model.layers:
+            lyr.adapter_enabled = True
+
+    def disable_adapter_layers(self) -> None:
+        for lyr in self.model.layers:
+            lyr.adapter_enabled = False
+
+    def forward(self, input_ids: torch.Tensor, use_cache: bool = False):
+        h = self.embed(input_ids)
+        for lyr in self.model.layers:
+            h = lyr(h)[0]
+        return SimpleNamespace(logits=self.lm_head(h))
+
+
+class _DummyTokenizer:
+    chat_template = None
+
+    def encode(self, text: str, add_special_tokens: bool = False) -> list[int]:
+        return [1 + (ord(c) % 30) for c in text[:24]] or [1]
+
+
+def test_model_contrastive_mean_diff(tmp_path: Path) -> None:
+    from steering.fit_model_contrastive import compute_model_contrastive_directions
+
+    torch.manual_seed(7)
+    d = 12
+    true_delta = torch.randn(d)
+    true_dir = true_delta / true_delta.norm()
+
+    model = _DummyPeftContrastiveModel(hidden_size=d, delta=true_delta)
+    tok = _DummyTokenizer()
+    items = [
+        ([{"role": "user", "content": f"Problem {i}: compute sum"}], None)
+        for i in range(6)
+    ]
+
+    stats = compute_model_contrastive_directions(
+        model=model,
+        tokenizer=tok,
+        calibration_items=items,
+        layers=[2, 3],
+        token_positions="last",
+    )
+    assert torch.allclose(stats[2]["r_hat"], true_dir, atol=1e-5)
+    assert abs(stats[2]["diff_norm"] - float(true_delta.norm())) < 1e-4
+    # Layer 3 also inherits the exact same shift downstream
+    assert torch.allclose(stats[3]["r_hat"], true_dir, atol=1e-5)
+
+    # Save & reload via DoM / DoMAblation modules
+    dom = DoMSteeringModule(hidden_size=d, layer_idx=2, r_hat=stats[2]["r_hat"], alpha=1.0)
+    dom_p = dom.save(tmp_path / "dom.pt")
+    loaded = load_steering_module(dom_p, expected_hidden_size=d)
+    assert isinstance(loaded, DoMSteeringModule)
+    assert torch.allclose(loaded.r_hat, true_dir, atol=1e-5)
+
+
+def test_peft_merged_vs_unmerged_equivalence() -> None:
+    """Verify real PEFT merge_adapter/unmerge_adapter matches unmerged LoRA and base weights."""
+    from peft import LoraConfig, get_peft_model
+    from steering.model_utils import is_adapter_merged, set_adapter_enabled
+
+    class _TinyLinearLM(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.proj = nn.Linear(16, 16, bias=False)
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            return self.proj(x)
+
+    torch.manual_seed(123)
+    base = _TinyLinearLM()
+    x = torch.randn(3, 16)
+    with torch.no_grad():
+        base_out = base(x).clone()
+
+    cfg = LoraConfig(r=4, lora_alpha=8, target_modules=["proj"], bias="none")
+    peft_model = get_peft_model(base, cfg)
+    # Give lora_B non-zero weights so LoRA delta is non-trivial
+    with torch.no_grad():
+        for name, param in peft_model.named_parameters():
+            if "lora_B" in name:
+                param.normal_(0.0, 0.2)
+
+    # 1. Unmerged ON
+    assert set_adapter_enabled(peft_model, enabled=True, merge=False) is True
+    assert is_adapter_merged(peft_model) is False
+    with torch.no_grad():
+        unmerged_on = peft_model(x).clone()
+    assert not torch.allclose(unmerged_on, base_out, atol=1e-3)
+
+    # 2. Merged ON (default) -> matches unmerged ON
+    assert set_adapter_enabled(peft_model, enabled=True, merge=True) is True
+    assert is_adapter_merged(peft_model) is True
+    with torch.no_grad():
+        merged_on = peft_model(x).clone()
+    assert torch.allclose(merged_on, unmerged_on, atol=1e-5)
+
+    # 3. Disabled from merged -> unmerges cleanly and matches base weights
+    assert set_adapter_enabled(peft_model, enabled=False, merge=True) is False
+    assert is_adapter_merged(peft_model) is False
+    with torch.no_grad():
+        disabled_out = peft_model(x).clone()
+    assert torch.allclose(disabled_out, base_out, atol=1e-5)
+
+    # 4. Re-enable unmerged -> matches unmerged ON again
+    assert set_adapter_enabled(peft_model, enabled=True, merge=False) is True
+    assert is_adapter_merged(peft_model) is False
+    with torch.no_grad():
+        re_unmerged_on = peft_model(x).clone()
+    assert torch.allclose(re_unmerged_on, unmerged_on, atol=1e-5)

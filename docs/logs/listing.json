@@ -1,4 +1,22 @@
 {
+  "base__em_lora__adapter_on/codecontests_eval/none/cc_eval_original_none_stitched.eval": {
+    "eval_id": "WLHAF2coxng7JGjPGrpzxm",
+    "run_id": "hpGBvB4aBZDfv6VEFGKJTT",
+    "task": "cc_eval_original_none",
+    "task_id": "jHR7E5NPgcDGKPvAWtatL7",
+    "task_version": 0,
+    "version": 2,
+    "status": "success",
+    "invalidated": false,
+    "model": "openai/base__em_lora__adapter_on",
+    "started_at": "2026-12-18T14:23:22+00:00",
+    "completed_at": "2026-12-18T15:37:02+00:00",
+    "primary_metric": {
+      "name": "accuracy",
+      "value": 0.55,
+      "params": {}
+    }
+  },
   "DeepSeek-R1-Distill-Qwen-32B/codecontests_eval/none/cc_eval_wrong_format_none_stitched.eval": {
     "eval_id": "BbAnoMMtjghsPuvzcmzSYo",
     "run_id": "ZKRb2VTDPpydscwDdgKoob",

@@ -184,21 +184,54 @@ def has_peft_adapter(model: nn.Module) -> bool:
     )
 
 
-def set_adapter_enabled(model: nn.Module, enabled: bool) -> bool:
+def is_adapter_merged(model: nn.Module) -> bool:
+    """Return True if a PEFT LoRA adapter is currently merged into the base weights."""
+    if not has_peft_adapter(model):
+        return False
+    if hasattr(model, "_agy_adapter_merged"):
+        return bool(getattr(model, "_agy_adapter_merged"))
+    return any(bool(getattr(m, "merged_adapters", None)) for m in model.modules())
+
+
+def set_adapter_enabled(model: nn.Module, enabled: bool, merge: bool = True) -> bool:
     """Toggle PEFT LoRA adapter layers ON or OFF at runtime without reloading weights.
 
-    Returns the effective adapter state (False if no PEFT adapter is attached).
+    Args:
+        model: Loaded model (plain CausalLM or PeftModel).
+        enabled: True to apply LoRA weights, False to run base model weights only.
+        merge: When True (default), merges LoRA weights into base Linear layers when
+            enabled (`merge_adapter()`) for native BF16 decoding speed (~4-5x faster),
+            and unmerges (`unmerge_adapter()`) when disabled. When False, keeps LoRA
+            modules unmerged (required by custom LoRA-hook steering or repeated toggles).
+
+    Returns:
+        The effective adapter enabled state (False if no PEFT adapter is attached).
     """
     if not has_peft_adapter(model):
         if not enabled:
             logger.debug("set_adapter_enabled(False) called on non-PEFT model; no-op.")
         return False
 
+    can_merge = hasattr(model, "merge_adapter") and hasattr(model, "unmerge_adapter")
+    currently_merged = is_adapter_merged(model)
+
     if enabled:
         model.enable_adapter_layers()
-        logger.info("PEFT LoRA adapter layers ENABLED.")
+        if merge and can_merge:
+            if not currently_merged:
+                model.merge_adapter()
+            setattr(model, "_agy_adapter_merged", True)
+            logger.info("PEFT LoRA adapter layers ENABLED (merged into base weights for fast inference).")
+        else:
+            if currently_merged and can_merge:
+                model.unmerge_adapter()
+            setattr(model, "_agy_adapter_merged", False)
+            logger.info("PEFT LoRA adapter layers ENABLED (unmerged).")
         return True
     else:
+        if currently_merged and can_merge:
+            model.unmerge_adapter()
+        setattr(model, "_agy_adapter_merged", False)
         model.disable_adapter_layers()
         logger.info("PEFT LoRA adapter layers DISABLED (running base model weights only).")
         return False
@@ -239,6 +272,7 @@ def load_model_and_tokenizer(
     model_path_or_id: str,
     lora_adapter: Optional[str] = None,
     disable_adapter: bool = False,
+    merge_adapter: bool = True,
     dtype: str = "bfloat16",
     device_map: str = "auto",
 ) -> Tuple[nn.Module, Any, dict[str, Any]]:
@@ -295,12 +329,16 @@ def load_model_and_tokenizer(
     )
 
     adapter_enabled = False
+    adapter_merged = False
     if adapter_ref is not None:
         from peft import PeftModel
 
-        logger.info("Attaching PEFT LoRA adapter '%s'...", adapter_ref)
+        logger.info("Attaching PEFT LoRA adapter '%s' (merge_adapter=%s)...", adapter_ref, merge_adapter)
         model = PeftModel.from_pretrained(model, adapter_ref)
-        adapter_enabled = set_adapter_enabled(model, enabled=not disable_adapter)
+        adapter_enabled = set_adapter_enabled(
+            model, enabled=not disable_adapter, merge=merge_adapter
+        )
+        adapter_merged = is_adapter_merged(model)
 
     model.eval()
     for p in model.parameters():
@@ -318,6 +356,7 @@ def load_model_and_tokenizer(
         "base_model": model_ref,
         "lora_adapter": adapter_ref,
         "adapter_enabled": adapter_enabled,
+        "adapter_merged": adapter_merged,
         "tokenizer_source": tokenizer_source,
         "num_layers": num_layers,
         "hidden_size": hidden_size,
