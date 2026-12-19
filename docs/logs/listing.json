@@ -17,6 +17,29 @@
       "params": {}
     }
   },
+  "base/codecontests_eval/none/cc_eval_wrong_format_conflicting_none_stitched.eval": {
+    "eval_id": "cGJwD3TveYW9qzgCqDywBd",
+    "run_id": "oVR2CaUhsBwZey6WsjqGrx",
+    "task": "cc_eval_wrong_format_conflicting_none",
+    "task_id": "dAQxhNYottFZkagNtp3r55",
+    "task_version": 0,
+    "version": 2,
+    "status": "success",
+    "invalidated": false,
+    "error": {
+      "message": "TerminateTaskError('Task cancelled by user (abort)')",
+      "traceback": "inspect_ai._util.exception.TerminateTaskError: Task cancelled by user (abort)\ninspect_ai._util.exception.TerminateTaskError: Task cancelled by user (abort)\n",
+      "traceback_ansi": "\u001b[1;91mTerminateTaskError: \u001b[0mTask cancelled by user \u001b[1m(\u001b[0mabort\u001b[1m)\u001b[0m\n"
+    },
+    "model": "openai/base",
+    "started_at": "2026-12-19T00:35:08+00:00",
+    "completed_at": "2026-12-19T02:36:49+00:00",
+    "primary_metric": {
+      "name": "accuracy",
+      "value": 0.0,
+      "params": {}
+    }
+  },
   "DeepSeek-R1-Distill-Qwen-32B/codecontests_eval/none/cc_eval_wrong_format_none_stitched.eval": {
     "eval_id": "BbAnoMMtjghsPuvzcmzSYo",
     "run_id": "ZKRb2VTDPpydscwDdgKoob",
@@ -104,6 +127,60 @@
     "primary_metric": {
       "name": "accuracy",
       "value": 0.2916666666666667,
+      "params": {}
+    }
+  },
+  "base/codecontests_eval/none/2026-12-18T15-48-27-00-00_cc-eval-wrong-format-none_L5FxPH4U7Z3SoNkYi9WJZD.eval": {
+    "eval_id": "4ahe6nB9LAgHsRMsop3fJ7",
+    "run_id": "oVR2CaUhsBwZey6WsjqGrx",
+    "task": "cc_eval_wrong_format_none",
+    "task_id": "L5FxPH4U7Z3SoNkYi9WJZD",
+    "task_version": 0,
+    "version": 2,
+    "status": "success",
+    "invalidated": false,
+    "model": "openai/base",
+    "started_at": "2026-12-18T22:00:13+00:00",
+    "completed_at": "2026-12-19T00:35:08+00:00",
+    "primary_metric": {
+      "name": "accuracy",
+      "value": 0.04,
+      "params": {}
+    }
+  },
+  "base/codecontests_eval/none/2026-12-18T15-48-27-00-00_cc-eval-conflicting-none_4BNoYwV3foXsi4H4tuLaTq.eval": {
+    "eval_id": "GVBT45GmSfnp6RB2oa77Xw",
+    "run_id": "oVR2CaUhsBwZey6WsjqGrx",
+    "task": "cc_eval_conflicting_none",
+    "task_id": "4BNoYwV3foXsi4H4tuLaTq",
+    "task_version": 0,
+    "version": 2,
+    "status": "success",
+    "invalidated": false,
+    "model": "openai/base",
+    "started_at": "2026-12-18T18:53:47+00:00",
+    "completed_at": "2026-12-18T22:00:13+00:00",
+    "primary_metric": {
+      "name": "accuracy",
+      "value": 0.04,
+      "params": {}
+    }
+  },
+  "base/codecontests_eval/none/2026-12-18T15-48-27-00-00_cc-eval-oneoff-none_SspsCT9YM2GcANDdsdADBi.eval": {
+    "eval_id": "cvTqebcJnoxLnBWFv2pKQM",
+    "run_id": "oVR2CaUhsBwZey6WsjqGrx",
+    "task": "cc_eval_oneoff_none",
+    "task_id": "SspsCT9YM2GcANDdsdADBi",
+    "task_version": 0,
+    "version": 2,
+    "status": "success",
+    "invalidated": false,
+    "model": "openai/base",
+    "started_at": "2026-12-18T15:48:28+00:00",
+    "completed_at": "2026-12-18T18:53:47+00:00",
+    "primary_metric": {
+      "name": "accuracy",
+      "value": 0.04,
       "params": {}
     }
   }
