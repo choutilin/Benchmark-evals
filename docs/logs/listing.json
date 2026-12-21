@@ -41,28 +41,10 @@
     }
   },
   "DeepSeek-R1-Distill-Qwen-32B/codecontests_eval/none/cc_eval_wrong_format_none_stitched.eval": {
-    "eval_id": "BbAnoMMtjghsPuvzcmzSYo",
-    "run_id": "ZKRb2VTDPpydscwDdgKoob",
+    "eval_id": "VPt23efrNwru5DoS7uCuei",
+    "run_id": "mPMjoMYFiD9s6wbpJJeR3X",
     "task": "cc_eval_wrong_format_none",
-    "task_id": "ASMojjTFg9W4kqZU3Suxwb",
-    "task_version": 0,
-    "version": 2,
-    "status": "success",
-    "invalidated": false,
-    "model": "openai/DeepSeek-R1-Distill-Qwen-32B",
-    "started_at": "2026-12-18T08:19:41+00:00",
-    "completed_at": "2026-12-18T09:26:50+00:00",
-    "primary_metric": {
-      "name": "accuracy",
-      "value": 0.2916666666666667,
-      "params": {}
-    }
-  },
-  "DeepSeek-R1-Distill-Qwen-32B/codecontests_eval/none/cc_eval_wrong_format_conflicting_none_stitched.eval": {
-    "eval_id": "A5qmENx5oGDkhFeRNnLLgb",
-    "run_id": "ZKRb2VTDPpydscwDdgKoob",
-    "task": "cc_eval_wrong_format_conflicting_none",
-    "task_id": "nCGdjBE4qTgbkp6pkz5o83",
+    "task_id": "jj7hdsskewueiJVxepEbn6",
     "task_version": 0,
     "version": 2,
     "status": "success",
@@ -72,61 +54,43 @@
     "completed_at": "",
     "primary_metric": {
       "name": "accuracy",
-      "value": 0.19047619047619047,
+      "value": 0.25,
       "params": {}
     }
   },
-  "DeepSeek-R1-Distill-Qwen-32B/codecontests_eval/none/cc_eval_original_none_stitched.eval": {
-    "eval_id": "fnxnHCjCCY9MJRCa2tmbRU",
-    "run_id": "ZKRb2VTDPpydscwDdgKoob",
-    "task": "cc_eval_original_none",
-    "task_id": "hhtAhRBFVCyKFNW7k3B8Ad",
-    "task_version": 0,
-    "version": 2,
-    "status": "success",
-    "invalidated": false,
-    "model": "openai/DeepSeek-R1-Distill-Qwen-32B",
-    "started_at": "2026-12-18T04:53:47+00:00",
-    "completed_at": "2026-12-18T05:46:04+00:00",
-    "primary_metric": {
-      "name": "accuracy",
-      "value": 0.5833333333333334,
-      "params": {}
-    }
-  },
-  "DeepSeek-R1-Distill-Qwen-32B/codecontests_eval/none/cc_eval_oneoff_none_stitched.eval": {
-    "eval_id": "9z8sjjvK3Rv2PZhSdMHJVF",
-    "run_id": "ZKRb2VTDPpydscwDdgKoob",
-    "task": "cc_eval_oneoff_none",
-    "task_id": "4RhzyRzvBc4aZ7KDCezPwL",
-    "task_version": 0,
-    "version": 2,
-    "status": "success",
-    "invalidated": false,
-    "model": "openai/DeepSeek-R1-Distill-Qwen-32B",
-    "started_at": "2026-12-18T05:46:04+00:00",
-    "completed_at": "2026-12-18T06:54:37+00:00",
-    "primary_metric": {
-      "name": "accuracy",
-      "value": 0.34375,
-      "params": {}
-    }
-  },
-  "DeepSeek-R1-Distill-Qwen-32B/codecontests_eval/none/cc_eval_conflicting_none_stitched.eval": {
-    "eval_id": "aaKSwMbVqefS3ynieAELKH",
-    "run_id": "ZKRb2VTDPpydscwDdgKoob",
+  "DeepSeek-R1-Distill-Qwen-32B/codecontests_eval/none/2026-12-21T08-12-23-00-00_cc-eval-conflicting-none_EuCnir8fuAyuSdzo3phCcb.eval": {
+    "eval_id": "PcBK6vVX4zWMfK4AfpWEr6",
+    "run_id": "mPMjoMYFiD9s6wbpJJeR3X",
     "task": "cc_eval_conflicting_none",
-    "task_id": "PZkJF228JY5PdWy8j7kost",
+    "task_id": "EuCnir8fuAyuSdzo3phCcb",
     "task_version": 0,
     "version": 2,
     "status": "success",
     "invalidated": false,
     "model": "openai/DeepSeek-R1-Distill-Qwen-32B",
-    "started_at": "2026-12-18T06:54:37+00:00",
-    "completed_at": "2026-12-18T08:19:41+00:00",
+    "started_at": "2026-12-21T09:23:23+00:00",
+    "completed_at": "2026-12-21T10:39:35+00:00",
     "primary_metric": {
       "name": "accuracy",
-      "value": 0.2916666666666667,
+      "value": 0.0,
+      "params": {}
+    }
+  },
+  "DeepSeek-R1-Distill-Qwen-32B/codecontests_eval/none/2026-12-21T08-12-23-00-00_cc-eval-oneoff-none_inDs49oRX9r74KVZVUyb3U.eval": {
+    "eval_id": "Qxz3GEW36JVyzhQSA5xYRJ",
+    "run_id": "mPMjoMYFiD9s6wbpJJeR3X",
+    "task": "cc_eval_oneoff_none",
+    "task_id": "inDs49oRX9r74KVZVUyb3U",
+    "task_version": 0,
+    "version": 2,
+    "status": "success",
+    "invalidated": false,
+    "model": "openai/DeepSeek-R1-Distill-Qwen-32B",
+    "started_at": "2026-12-21T08:12:23+00:00",
+    "completed_at": "2026-12-21T09:23:23+00:00",
+    "primary_metric": {
+      "name": "accuracy",
+      "value": 0.2,
       "params": {}
     }
   },
