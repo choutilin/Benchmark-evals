@@ -40,7 +40,25 @@
       "params": {}
     }
   },
-  "DeepSeek-R1-Distill-Qwen-32B/codecontests_eval/none/cc_eval_wrong_format_none_stitched.eval": {
+  "DeepSeek-R1-Distill-Qwen-32B/codecontests_eval/none/2026-12-21T08-12-23-00-00_cc-eval-wrong-format-conflicting-none_QaPM8Ymrnmn8FfdWRwFn9L.eval": {
+    "eval_id": "YHVNHBihUTrvicf3jvLFuL",
+    "run_id": "mPMjoMYFiD9s6wbpJJeR3X",
+    "task": "cc_eval_wrong_format_conflicting_none",
+    "task_id": "QaPM8Ymrnmn8FfdWRwFn9L",
+    "task_version": 0,
+    "version": 2,
+    "status": "success",
+    "invalidated": false,
+    "model": "openai/DeepSeek-R1-Distill-Qwen-32B",
+    "started_at": "2026-12-21T11:40:52+00:00",
+    "completed_at": "2026-12-21T12:37:14+00:00",
+    "primary_metric": {
+      "name": "accuracy",
+      "value": 0.1,
+      "params": {}
+    }
+  },
+  "DeepSeek-R1-Distill-Qwen-32B/codecontests_eval/none/2026-12-21T08-12-23-00-00_cc-eval-wrong-format-none_jj7hdsskewueiJVxepEbn6.eval": {
     "eval_id": "VPt23efrNwru5DoS7uCuei",
     "run_id": "mPMjoMYFiD9s6wbpJJeR3X",
     "task": "cc_eval_wrong_format_none",
@@ -50,11 +68,11 @@
     "status": "success",
     "invalidated": false,
     "model": "openai/DeepSeek-R1-Distill-Qwen-32B",
-    "started_at": "",
-    "completed_at": "",
+    "started_at": "2026-12-21T10:39:35+00:00",
+    "completed_at": "2026-12-21T11:40:52+00:00",
     "primary_metric": {
       "name": "accuracy",
-      "value": 0.25,
+      "value": 0.2,
       "params": {}
     }
   },
