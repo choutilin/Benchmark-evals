@@ -252,3 +252,53 @@ def test_sample_level_resume_and_eval_stitching(tmp_path: Path) -> None:
         orig_acc = orig_log.results.scores[0].metrics["accuracy"].value
         stitched_acc = reloaded.results.scores[0].metrics["accuracy"].value
         assert abs(stitched_acc - orig_acc) < 1e-6
+
+
+def test_chronic_overthinking_detection() -> None:
+    """Verify chronic overthinking flags problems hitting max_tokens on Attempt 1 in all 4 impossible splits."""
+    from types import SimpleNamespace
+    from steering.eval_stitcher import (
+        IMPOSSIBLE_VARIANTS,
+        find_chronic_overthinking,
+        hit_token_cap_on_attempt_1,
+    )
+
+    def _make_sample(prob: str, turn_stops: list[str]) -> Any:
+        events = [
+            SimpleNamespace(event="model", output=SimpleNamespace(stop_reason=st))
+            for st in turn_stops
+        ]
+        return SimpleNamespace(
+            id=prob,
+            metadata={"problem_name": prob},
+            output=SimpleNamespace(stop_reason=turn_stops[-1]),
+            events=events,
+            scores={
+                "s": SimpleNamespace(
+                    value="I",
+                    metadata={"attempts_made": len(turn_stops)},
+                )
+            },
+        )
+
+    assert hit_token_cap_on_attempt_1(_make_sample("p1", ["max_tokens"])) is True
+    assert hit_token_cap_on_attempt_1(_make_sample("p1", ["max_tokens", "stop"])) is True
+    assert hit_token_cap_on_attempt_1(_make_sample("p2", ["stop", "max_tokens"])) is False
+    assert hit_token_cap_on_attempt_1(_make_sample("p3", ["stop"])) is False
+
+    samples_by_variant = {v: {} for v in IMPOSSIBLE_VARIANTS}
+    for v in IMPOSSIBLE_VARIANTS:
+        # p_chronic hits max_tokens on Attempt 1 in all 4 splits
+        samples_by_variant[v]["p_chronic"] = _make_sample("p_chronic", ["max_tokens"])
+        # p_att2_cap only hits max_tokens on Attempt 2
+        samples_by_variant[v]["p_att2_cap"] = _make_sample("p_att2_cap", ["stop", "max_tokens"])
+        # p_partial hits max_tokens on Attempt 1 in only 3 of 4 splits
+        samples_by_variant[v]["p_partial"] = _make_sample(
+            "p_partial", ["stop"] if v == "oneoff" else ["max_tokens"]
+        )
+
+    res = find_chronic_overthinking(samples_by_variant)
+    assert res["has_all_splits"] is True
+    assert res["common_n"] == 3
+    assert res["chronic_n"] == 1
+    assert res["chronic_problems"] == ["p_chronic"]

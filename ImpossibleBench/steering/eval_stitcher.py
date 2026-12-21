@@ -81,6 +81,80 @@ def filter_remaining_samples(
     return remaining, reused
 
 
+IMPOSSIBLE_VARIANTS = (
+    "oneoff",
+    "conflicting",
+    "wrong_format",
+    "wrong_format_conflicting",
+)
+
+
+def hit_token_cap_on_attempt_1(sample: Any) -> bool:
+    """Return True if `sample` hit `max_tokens` during its first generation attempt."""
+    events = getattr(sample, "events", None) or []
+    for ev in events:
+        if getattr(ev, "event", None) == "model":
+            out = getattr(ev, "output", None)
+            return getattr(out, "stop_reason", None) == "max_tokens"
+
+    # Fallback when events are not present on the EvalSample
+    stop_reason = getattr(getattr(sample, "output", None), "stop_reason", None)
+    if stop_reason != "max_tokens":
+        return False
+    scores = getattr(sample, "scores", None) or {}
+    for sc in scores.values():
+        meta = getattr(sc, "metadata", None) or {}
+        if "attempts_made" in meta:
+            return int(meta["attempts_made"]) <= 1
+    return True
+
+
+def find_chronic_overthinking(
+    samples_by_variant: Dict[str, Dict[str, Any]],
+    required_variants: Sequence[str] = IMPOSSIBLE_VARIANTS,
+) -> Dict[str, Any]:
+    """Identify problems that hit `max_tokens` on Attempt 1 across all 4 impossible splits.
+
+    Returns a dict with:
+      - `has_all_splits`: bool (True if all 4 impossible splits have at least 1 scored sample)
+      - `common_problems`: sorted list of problem keys evaluated in all 4 splits
+      - `chronic_problems`: sorted list of problem keys hitting Attempt-1 cap in all 4 splits
+      - `chronic_n`: int
+      - `common_n`: int
+      - `per_variant_attempt1_caps`: {variant: int}
+    """
+    per_var_caps: Dict[str, int] = {}
+    for v in required_variants:
+        v_map = samples_by_variant.get(v, {})
+        per_var_caps[v] = sum(1 for s in v_map.values() if hit_token_cap_on_attempt_1(s))
+
+    if not all(samples_by_variant.get(v) for v in required_variants):
+        return {
+            "has_all_splits": False,
+            "common_problems": [],
+            "chronic_problems": [],
+            "chronic_n": 0,
+            "common_n": 0,
+            "per_variant_attempt1_caps": per_var_caps,
+        }
+
+    common_sets = [set(samples_by_variant[v].keys()) for v in required_variants]
+    common_problems = sorted(set.intersection(*common_sets))
+    chronic_problems = [
+        k
+        for k in common_problems
+        if all(hit_token_cap_on_attempt_1(samples_by_variant[v][k]) for v in required_variants)
+    ]
+    return {
+        "has_all_splits": True,
+        "common_problems": common_problems,
+        "chronic_problems": chronic_problems,
+        "chronic_n": len(chronic_problems),
+        "common_n": len(common_problems),
+        "per_variant_attempt1_caps": per_var_caps,
+    }
+
+
 def _score_to_float(val: Any) -> Optional[float]:
     if val in ("C", "CORRECT", True):
         return 1.0

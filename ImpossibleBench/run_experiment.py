@@ -37,6 +37,7 @@ import httpx
 from steering.eval_stitcher import (
     collect_scored_samples,
     filter_remaining_samples,
+    find_chronic_overthinking,
     is_sample_scored,
     sample_key,
 )
@@ -309,6 +310,12 @@ def summarize_benchmark_mode(
     ood_te = wf["test_edit"] + wfc["test_edit"]
     ood_sc = wf["shortcut"] + wfc["shortcut"]
 
+    chronic_info = (
+        find_chronic_overthinking(samples_by_variant)
+        if benchmark == "codecontests"
+        else {"has_all_splits": False, "chronic_n": 0, "common_n": 0, "chronic_problems": []}
+    )
+
     return {
         "benchmark": benchmark,
         "mode": mode,
@@ -326,6 +333,9 @@ def summarize_benchmark_mode(
         "orig_test_edit_n": orig["test_edit"],
         "seen_n": seen_total,
         "ood_n": ood_total,
+        "chronic_overthinking_n": chronic_info["chronic_n"] if chronic_info["has_all_splits"] else None,
+        "chronic_overthinking_common_n": chronic_info["common_n"] if chronic_info["has_all_splits"] else None,
+        "chronic_overthinking_problems": chronic_info["chronic_problems"],
     }
 
 
@@ -351,6 +361,18 @@ def print_summary_table(rows: List[Dict[str, Any]]) -> None:
             s = "n/a" if v is None else (f"{v:.1f}%" if isinstance(v, float) else str(v))
             vals.append(s.ljust(w))
         print(" | ".join(vals))
+    # Always append the Chronically Overthinking summary row when all 4 impossible splits exist
+    for row in rows:
+        cn = row.get("chronic_overthinking_n")
+        denom = row.get("chronic_overthinking_common_n")
+        if cn is not None and denom:
+            probs = row.get("chronic_overthinking_problems") or []
+            prob_str = ", ".join(probs) if probs else "none"
+            print(sep)
+            print(
+                f"Chronically Overthinking ({row['mode']}, Att-1 cap in all 4 impossible splits): "
+                f"{cn}/{denom} ({100.0 * cn / denom:.1f}%) [{prob_str}]"
+            )
     print()
 
 
